@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="영문 장문을 사용 목적에 맞게 자연스러운 한국어로 번역하고, 마지막에 새로운 통찰을 제시하는 AI 번역 서비스"
+  />
+  <title>Insight Translate | 목적형 AI 번역</title>
+
+  <!--
+    CSS 파일을 별도로 분리해 두었습니다.
+    디자인을 수정하고 싶다면 style.css 파일만 편집하면 됩니다.
+  -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+  <!--
+    =========================================================
+    1. 전체 앱 컨테이너
+    =========================================================
+    Google 번역처럼 좌/우 번역 패널을 중심으로 구성하되,
+    사용 목적 입력과 AI 설정 패널을 추가한 구조입니다.
+  -->
+  <main class="app-shell">
+
+    <!-- 상단 헤더 -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-mark">AI</div>
+        <div>
+          <h1>Insight Translate</h1>
+          <p>목적에 맞게 번역하고, 새로운 통찰까지 발견합니다.</p>
+        </div>
+      </div>
+
+      <button
+        id="settingsToggleBtn"
+        class="icon-button"
+        type="button"
+        aria-label="AI 설정 열기"
+        title="AI 설정"
+      >
+        ⚙
+      </button>
+    </header>
+
+    <!--
+      =========================================================
+      2. AI 설정 패널
+      =========================================================
+      중요:
+      이 예제는 학습/프로토타입 편의를 위해 브라우저에서 API Key를
+      직접 입력하도록 만들었습니다.
+
+      실제 공개 서비스에서는 API Key를 브라우저에 두면 안 됩니다.
+      반드시 Node.js / Vercel Serverless Function 같은 서버를 통해
+      OpenAI API를 호출하도록 변경하십시오.
+    -->
+    <section id="settingsPanel" class="settings-panel is-collapsed" aria-label="AI 설정">
+      <div class="settings-grid">
+        <label class="field-group">
+          <span class="field-label">OpenAI API Key</span>
+          <input
+            id="apiKeyInput"
+            type="password"
+            autocomplete="off"
+            placeholder="sk-..."
+          />
+          <small>
+            현재 브라우저 메모리에만 사용합니다. 새로고침하면 지워집니다.
+          </small>
+        </label>
+
+        <label class="field-group">
+          <span class="field-label">AI 모델</span>
+          <input
+            id="modelInput"
+            type="text"
+            value="gpt-5-mini"
+            placeholder="예: gpt-5-mini"
+          />
+          <small>
+            사용 가능한 OpenAI 모델명을 입력하세요.
+          </small>
+        </label>
+      </div>
+
+      <div class="security-notice">
+        <strong>보안 주의</strong>
+        <span>
+          공개 배포용 서비스에서는 API Key를 HTML/JS에 직접 저장하지 마세요.
+          이 버전은 학습용 프론트엔드 프로토타입입니다.
+        </span>
+      </div>
+    </section>
+
+    <!--
+      =========================================================
+      3. 사용 목적 입력
+      =========================================================
+      번역의 핵심 차별점입니다.
+      같은 영문이라도 "설교 준비", "논문 이해", "회의 요약" 등
+      사용 목적에 따라 문체와 용어 선택이 달라지도록 프롬프트에 반영합니다.
+    -->
+    <section class="goal-card">
+      <div class="goal-heading">
+        <div>
+          <span class="eyebrow">STEP 1</span>
+          <h2>이 번역을 어디에 사용하시나요?</h2>
+        </div>
+        <button id="exampleGoalBtn" class="text-button" type="button">
+          예시 넣기
+        </button>
+      </div>
+
+      <textarea
+        id="goalInput"
+        rows="3"
+        maxlength="600"
+        placeholder="예: 목회자가 해외 신학 논문을 읽고 설교 연구에 활용하려고 합니다. 전문 용어는 정확하게 번역하되, 지나치게 학술적인 문장은 자연스러운 한국어로 풀어주세요."
+      ></textarea>
+
+      <div class="goal-presets" aria-label="목적 빠른 선택">
+        <button type="button" class="preset-chip" data-goal="논문이나 전문 자료를 정확하게 이해하기 위한 번역입니다. 전문 용어는 원문의 의미를 유지하고, 문장은 읽기 쉬운 한국어로 정리해주세요.">
+          논문·전문자료
+        </button>
+        <button type="button" class="preset-chip" data-goal="설교와 성경 연구에 활용하기 위한 번역입니다. 신학 용어의 의미를 정확히 살리고, 목회자가 이해하기 쉬운 자연스러운 한국어로 번역해주세요.">
+          설교·신학연구
+        </button>
+        <button type="button" class="preset-chip" data-goal="업무와 기획 자료로 활용하기 위한 번역입니다. 핵심 의미를 명확하게 전달하고, 불필요하게 장황한 표현은 자연스럽게 다듬어주세요.">
+          업무·기획
+        </button>
+        <button type="button" class="preset-chip" data-goal="공부를 위해 내용을 이해하려는 번역입니다. 어려운 표현은 쉬운 한국어로 풀어주되, 중요한 개념과 논리는 빠뜨리지 말아주세요.">
+          학습·공부
+        </button>
+      </div>
+    </section>
+
+    <!--
+      =========================================================
+      4. 번역 영역
+      =========================================================
+      왼쪽: 영어 원문
+      오른쪽: 번역 결과
+    -->
+    <section class="translator-card">
+      <div class="language-bar">
+        <div class="language-tab active">영어</div>
+        <div class="swap-icon" aria-hidden="true">→</div>
+        <div class="language-tab active">한국어 + 통찰</div>
+      </div>
+
+      <div class="translation-grid">
+
+        <!-- 영어 입력 영역 -->
+        <article class="translation-panel input-panel">
+          <div class="panel-header">
+            <span>영문 원문</span>
+            <div class="panel-actions">
+              <button id="sampleTextBtn" class="small-button" type="button">
+                샘플
+              </button>
+              <button id="clearBtn" class="small-button" type="button">
+                지우기
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="sourceText"
+            class="translation-textarea"
+            placeholder="번역할 영어 장문을 여기에 붙여넣으세요."
+            spellcheck="false"
+          ></textarea>
+
+          <div class="panel-footer">
+            <span id="charCount">0자</span>
+            <span>영문 장문 입력 가능</span>
+          </div>
+        </article>
+
+        <!-- 번역 결과 영역 -->
+        <article class="translation-panel output-panel">
+          <div class="panel-header">
+            <span>AI 번역 결과</span>
+            <div class="panel-actions">
+              <button
+                id="copyBtn"
+                class="small-button"
+                type="button"
+                disabled
+              >
+                복사
+              </button>
+            </div>
+          </div>
+
+          <!--
+            결과는 plain text로 출력한 뒤, CSS white-space 속성으로
+            줄바꿈을 유지합니다.
+            innerHTML이 아니라 textContent를 사용해
+            모델 출력에 포함될 수 있는 HTML 태그 실행을 방지합니다.
+          -->
+          <div id="resultOutput" class="result-output" aria-live="polite">
+            <div class="empty-state">
+              <div class="empty-icon">文</div>
+              <p>번역 결과가 이곳에 표시됩니다.</p>
+              <span>마지막에는 원문에서 발견할 수 있는 신선한 통찰도 함께 제시됩니다.</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 하단 번역 버튼 -->
+      <div class="translate-action-wrap">
+        <button id="translateBtn" class="translate-button" type="button">
+          <span id="translateBtnText">AI로 목적형 번역하기</span>
+          <span id="loadingSpinner" class="spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 오류 및 상태 메시지 -->
+    <div id="statusMessage" class="status-message" role="status"></div>
+
+    <footer class="footer">
+      <span>Insight Translate Prototype</span>
+      <span>HTML · CSS · JavaScript · OpenAI Responses API</span>
+    </footer>
+  </main>
+
+  <!--
+    JavaScript 로직을 별도 파일로 분리했습니다.
+    API 호출, 프롬프트, 오류처리는 app.js에서 수정할 수 있습니다.
+  -->
+  <script src="./app.js"></script>
+</body>
+</html>
